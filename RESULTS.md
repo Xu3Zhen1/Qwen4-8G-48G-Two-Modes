@@ -1,8 +1,16 @@
 # 全部实验数据
 
-> decode / prefill 单位 tok/s。**W = DFlash2 真实窗口**（`--spec N` → `min(N+2,8)`）。
+> decode / prefill 单位 tok/s。**W = DFlash2 真实窗口**（--spec N → min(N+2,8)）。
 
-所有测量在 RTX 4060 8 GB + Ryzen 7 9700X + 47 GB 上取得，背景常驻 Minecraft 服务端。
+所有测量在 RTX 4060 8 GB + Ryzen 7 9700X + 47 GB 上取得，背景常驻 Minecraft 服务端。**共 248 行。**
+
+## 三代概览
+
+| 代 | 引擎 | decode | prefill | 说明 |
+|---|---|---:|---:|---|
+| 1 | llama.cpp b13018 | 25.4-31.6 | 1055 | moe-cache 1536 + ub 2048 |
+| 2 | Strata 0.1.75.2 + MTP | 55.8 | - | MTP 吃 VRAM |
+| 3 | **Strata 0.1.77 + DFlash2** | **82.6**(短题) | 1232 | 当前 |
 
 ## SPEC-RULE（5 行）
 
@@ -13,6 +21,51 @@
 | --spec 6 -> DFlash2 window 8 | - | - | - | - | - |  |
 | --spec 8 -> DFlash2 window 8 | - | - | - | - | - |  |
 | --spec 0 -> refused | - | - | - | - | - | native IQ pack needs T>=2 |
+
+## H0 llama.cpp b13018（40 行）
+
+| config | ctx | decode | prefill | slots | free | note |
+|---|---|---:|---:|---:|---:|---|
+| -c 32K (q8_0/q4_0, moe37) | 32K | 22.1 | - | - | 2650 | VRAM 5307 MiB |
+| -c 128K (q8_0/q4_0, moe37) | 128K | 22.9 | - | - | 1358 | VRAM 6599 MiB |
+| -c 144K (q8_0/q4_0, moe37) | 144K | 22.2 | - | - | 1145 | VRAM 6811 MiB, FINAL |
+| -c 160K (q8_0/q4_0, moe37) | 160K | 21.2 | - | - | 935 | VRAM 7022 MiB |
+| -c 256K (q8_0/q4_0, moe37) | 256K | - | - | - | 194 | VRAM 7763 MiB, near-cliff |
+| KV f16/f16 (32K) | 32K | 35.25 | - | - | - | VRAM 5733 MiB |
+| KV q8_0/q8_0 (32K) | 32K | 35.27 | - | - | - | VRAM 5367 MiB |
+| KV q8_0/q4_0 (32K) | 32K | 34.84 | - | - | - | VRAM 5287 MiB |
+| KV q4_0/q4_0 (32K) | 32K | 35.33 | - | - | - | VRAM 5167 MiB |
+| llama.cpp IQ4_XS @144K | 144K | 21.1 | - | - | 627 | VRAM 7330 MiB, spread 2.14 |
+| llama.cpp IQ3_S @144K | 144K | 25.4 | - | - | 1094 | VRAM 6863 MiB, spread 7.81 - GLOBAL BEST |
+| llama.cpp IQ3_S @192K | 192K | 20.4 | - | - | 207 | VRAM 7750 MiB, spread 1.58 |
+| ik_llama IQ4_XS @144K | 144K | 22.4 | - | - | 1140 | VRAM 6817 MiB, spread 0.32 |
+| ik_llama IQ3_S @144K | 144K | 21.0 | - | - | 1491 | VRAM 6466 MiB, spread 0.53 |
+| 144K q8_0/q4_0 cache 0 | 144K | 21.7 | - | - | 1210 | VRAM 6747 MiB, baseline |
+| 144K q8_0/q4_0 cache 512 | 144K | 21.2 | - | - | 705 | VRAM 7252 MiB |
+| 144K q8_0/q4_0 cache 1024 | 144K | 23.6 | - | - | 242 | VRAM 7715 MiB, cliff-adjacent |
+| 144K q8_0/q4_0 cache 2048 | 144K | 15.8 | - | - | 54 | VRAM 7903 MiB, CLIFF |
+| 144K q4_0/q4_0 cache 0 | 144K | 20.5 | - | - | 2057 | VRAM 5900 MiB, baseline |
+| 144K q4_0/q4_0 cache 1024 | 144K | 24.8 | - | - | 1016 | VRAM 6941 MiB, SAFE BEST |
+| 144K q4_0/q4_0 cache 2048 | 144K | 15.8 | - | - | 178 | VRAM 7779 MiB, CLIFF |
+| 32K q8_0/q4_0 cache 2048 | 32K | 29.75 | - | - | 680 | VRAM 7278 MiB |
+| MTP off (144K) | 144K | 25.2 | - | - | 1002 | VRAM 6955 MiB |
+| MTP on (144K) | 144K | 16.8 | - | - | 190 | -33%, VRAM 7767 MiB, accept 23% |
+| MTP on (32K) | 32K | 19.4 | - | - | 954 | VRAM 7003 MiB, accept 25% |
+| prefill -ub 128 -tb 16 (32K) | 32K | 23.0 | 154.4 | - | 900 |  |
+| prefill -ub 256 -tb 16 (32K) | 32K | 23.1 | 225.8 | - | 910 |  |
+| prefill -ub 512 -tb 16 (32K) | 32K | 21.5 | 344.1 | - | 716 |  |
+| prefill -ub 1024 -tb 16 (32K) | 32K | 21.0 | 505.6 | - | 308 |  |
+| prefill -ub 2048 -tb 16 (32K) | 32K | 21.5 | 233.7 | - | 42 |  |
+| prefill -ub 512 -tb 8 (32K) | 32K | 22.0 | 360.2 | - | 815 |  |
+| prefill -ub 512 -tb 24 (32K) | 32K | 23.3 | 354.4 | - | 812 |  |
+| moe37 cache 1024 (ub2048/tb8) | 32K | 24.5 | 516.4 | - | 422 |  |
+| moe38 cache 1024 (ub2048/tb8) | 32K | 27.9 | 527.0 | - | 147 |  |
+| moe39 cache 1024 (ub2048/tb8) | 32K | 24.4 | 570.8 | - | 897 |  |
+| moe40 cache 1024 (ub2048/tb8) | 32K | 24.0 | 782.5 | - | 806 |  |
+| moe40 cache 1408 (ub2048/tb8) | 32K | 25.8 | 782.1 | - | 537 |  |
+| moe40 cache 1536 (ub2048/tb8) | 32K | 31.6 | 1029.1 | - | 407 | production pick |
+| moe40 cache 1792 (ub2048/tb8) | 32K | 33.0 | 1045.8 | - | 227 |  |
+| moe40 cache 2048 (ub2048/tb8) | 32K | 35.6 | 1054.6 | - | 92 |  |
 
 ## M1 spec x conf（48 行）
 
@@ -211,6 +264,71 @@
 | drafting=off (lookup W12) | 350K | 36.8 | 1259.8 | 907 | - | wall 277s - best overall |
 | drafting=mtp | 350K | 10.1 | 631.4 | 277 | - | catastrophic |
 
+## M12 engine version（10 行）
+
+| config | ctx | decode | prefill | slots | free | note |
+|---|---|---:|---:|---:|---:|---|
+| 0.1.75.2 (384K, spec8/W8) | short | 71.8 | - | 1022 | - | single run |
+| 0.1.75.2 (384K, spec8/W8) | 350K | 50.4 | 1163 | 1022 | - | wall 299s |
+| 0.1.77 #1 (384K, spec8/W8) | short | 90.2 | - | 1008 | - |  |
+| 0.1.77 #1 (384K, spec8/W8) | 350K | 65.0 | 1341 | 1008 | - | wall 260s |
+| 0.1.77 #2 (384K, spec8/W8) | short | 89.7 | - | 1010 | - |  |
+| 0.1.77 #2 (384K, spec8/W8) | 350K | 46.8 | 1245 | 1010 | - | wall 280s |
+| 0.1.77 #3 (384K, spec8/W8) | short | 67.8 | - | 919 | - | anomaly |
+| 0.1.77 #3 (384K, spec8/W8) | 350K | 48.5 | 1110 | 919 | - | wall 314s |
+| 0.1.77 mean | short | 82.6 | - | 979 | - | vs 71.8 = +15% |
+| 0.1.77 mean | 350K | 53.4 | 1232 | 979 | - | wall 285 vs 299 |
+
+## M13 spec semantics（3 行）
+
+| config | ctx | decode | prefill | slots | free | note |
+|---|---|---:|---:|---:|---:|---|
+| --spec 4 on 0.1.77 | metrics | - | - | 907 | - | metrics.spec=6 mtp_max=4 (N+2) |
+| --spec 6 on 0.1.77 | metrics | - | - | 904 | - | metrics.spec=8 mtp_max=6 (N+2) |
+| --spec 8 on 0.1.77 | metrics | - | - | 881 | - | metrics.spec=8 mtp_max=8 (clamp) |
+
+## M14 github recipe（6 行）
+
+| config | ctx | decode | prefill | slots | free | note |
+|---|---|---:|---:|---:|---:|---|
+| baseline resv256/k8v4/auto | 350K | 44.2 | 1306 | 907 | 853 | drafting off, wall 267s |
+| resv1856 + k8v4 | 350K | - | 1009 | 96 | 814 | wall 346s |
+| resv896 + k8v4 | 350K | 39.4 | 1050 | 590 | 258 | wall 332s |
+| resv1856 + q4_0 + w6 + PIN0 | 350K | - | - | 61 | - | slots collapse |
+| resv1856 + q4_0 + w6 + PIN1 | 350K | 37.3 | 1040 | 108 | 936 | wall 336s |
+| resv1024 + q4_0 + w7 | 350K | 52.3 | 911 | 587 | 400 | prefill_cap forced to 512, wall 382s |
+
+## M15 kv precision（5 行）
+
+| config | ctx | decode | prefill | slots | free | note |
+|---|---|---:|---:|---:|---:|---|
+| int8 run1 (512K off) | 350K | 52.0 | 1481 | 1275 | 419 | wall 236s - snapshot artifact |
+| int8 run2 (512K off) | 350K | 50.6 | 1199 | 874 | 685 | wall 291s |
+| int8 run3 (512K off) | 350K | 41.2 | 1334 | 1270 | 419 | wall 262s |
+| fp8 (512K off) | 350K | 42.6 | 1020 | 1275 | 419 | wall 342s |
+| k8v4 baseline (512K off) | 350K | 51.2 | 1265 | 907 | 868 | wall 276s |
+
+## M16 512 final（2 行）
+
+| config | ctx | decode | prefill | slots | free | note |
+|---|---|---:|---:|---:|---:|---|
+| 0.1.77 cache1200 | 350K | 36.4 | 1258 | 1346 | 210 | free below 300, wall 278s |
+| 0.1.77 cache auto | 350K | 49.7 | 1440 | 906 | 798 | wall 243s BEST |
+
+## M17 wall ranking（9 行）
+
+| config | ctx | decode | prefill | slots | free | note |
+|---|---|---:|---:|---:|---:|---|
+| s2_a1_last (350K, 64tok) | 350K | 52.8 | 1269 | - | 331 | wall 275s |
+| drafting_off (350K, 64tok) | 350K | 36.8 | 1260 | - | 907 | wall 277s |
+| s8_a0_first (350K, 64tok) | 350K | 50.0 | 1200 | - | 514 | wall 291s |
+| s8_a1_last (350K, 64tok) | 350K | 49.6 | 1196 | - | 513 | wall 292s |
+| s2_a1_first (350K, 64tok) | 350K | 45.1 | 1170 | - | 528 | wall 298s |
+| s8_a0_last (350K, 64tok) | 350K | 43.4 | 1148 | - | 503 | wall 304s |
+| s2_a0_last (350K, 64tok) | 350K | 62.7 | 1115 | - | 529 | wall 313s |
+| s8_a1_first (350K, 64tok) | 350K | 36.5 | 1104 | - | 509 | wall 316s |
+| s2_a0_first (350K, 64tok) | 350K | 43.7 | 1081 | - | 391 | wall 323s |
+
 ## H1 MTP era（6 行）
 
 | config | ctx | decode | prefill | slots | free | note |
@@ -266,93 +384,3 @@
 | kv=fp16 | short | 18.9 | - | 699 | 0 |  |
 | kv=fp16 | 96K | 11.2 | 721.9 | 699 | 0 |  |
 | kv=fp16 | 200K | 11.2 | 567.7 | 699 | 0 |  |
-
-## M12 引擎版本：0.1.75.2 vs 0.1.77（同配置三次）
-
-配置：384K ctx、DFlash2 `--spec 8`（窗口 8）、`--draft-conf 0.5`、async 0、host first、kv k8v4。
-
-| 版本 | 测量 | slots | 短题 | 350K prefill | 350K decode | 350K wall |
-|---|---|---:|---:|---:|---:|---:|
-| 0.1.75.2 | 单次 | 1022 | 71.8 | 1163 | 50.4 | 299s |
-| 0.1.77 | #1 | 1008 | 90.2 | 1341 | 65.0 | 260s |
-| 0.1.77 | #2 | 1010 | 89.7 | 1245 | 46.8 | 280s |
-| 0.1.77 | #3 | 919 | 67.8 | 1110 | 48.5 | 314s |
-| **0.1.77 均值** | | **979** | **82.6** | **1232** | **53.4** | **285s** |
-
-**结论**：短题 **+15%**（71.8 → 82.6，两次 90+ 说明真实）；长文 wall **−5%**；**代价是 slots 从 1022 掉到 798–1010 且浮动**——0.1.77 的分配器更激进。
-
-## M13 引擎 0.1.77 的 `--spec` 语义验证
-
-| 传 `--spec` | metrics.spec | mtp_max | DFlash2 窗口 | slots |
-|---:|---:|---:|---:|---:|
-| 4 | 6 | 4 | 4+2 ✅ | 907 |
-| 6 | 8 | 6 | 6+2 ✅ | 904 |
-| 8 | 8 | 8 | clamp 8 ✅ | 881 |
-
-**结论**：N+2 规则**未变**（与 0.1.75.2 相同），历史数据的参数解读全部仍有效。
-
-## M14 GitHub 社区配方（8G 笔电 1M 长文）在我们场景的验证
-
-对方配方（`Qwen4-8G-32G-Six-Modes`）：`resv 1856` + `prefill 1024` + `q4_0 KV` + `PIN=0` + `w6`。
-我们 512K + `drafting off` 逐项测试：
-
-| 配置 | slots | free | prefill_cap | 350K prefill | 350K wall |
-|---|---:|---:|---:|---:|---:|
-| **基线（resv 256 / k8v4 / auto）** | **907** | **853** | **1792** | **1306** | **267s** |
-| resv 1856 + k8v4 | **96** | 814 | 1024 | 1009 | 346s |
-| resv 896 + k8v4 | 590 | 258 | 1024 | 1050 | 332s |
-| resv 1856 + q4_0 + w6 + PIN=0 | **61** | — | 1024 | — | — |
-| resv 1856 + q4_0 + w6 + PIN=1 | 108 | 936 | 1024 | 1040 | 336s |
-| resv 1024 + q4_0 + w7 | 587 | 400 | **512** | 911 | 382s |
-
-**结论：五项全部否决。**
-- **resv 1856 吃掉 1.8 GB = 约 1200 个专家槽**，而槽位是 prefill 的燃料；
-- **PIN=0 让引擎不敢缓存专家**（专家不锁页 → 随时被换出 → slots 61–96）；
-- **prefill 1024 在大 resv 下被压到 512**（对应对方 README 的“resv 1600 会把 prefill 缩成 512 块慢 33%”）；
-- 对方能成立是因为**模型更小**（15.54 GB / 专家 11.28 GB）且目标是**1M 单会话**，我们是**多槽位快速 prefill**。
-
-**唯一有价值的印证**：对方实测 `--draft-conf 0.50` 比 0.35 快 21.5 tok/s，独立支持我们 16 臂矩阵的结论。
-
-## M15 KV 精度：int8 / fp8 vs k8v4（512K ctx + drafting off）
-
-| KV | 测量 | slots | free | 350K prefill | 350K decode | 350K wall |
-|---|---|---:|---:|---:|---:|---:|
-| int8 | #1 | 1275 | 419 | 1481 | 52.0 | **236s** |
-| int8 | #2 | **874** | 685 | 1199 | 50.6 | 291s |
-| int8 | #3 | 1270 | 419 | 1334 | 41.2 | 262s |
-| fp8 | 单次 | 1275 | 419 | 1020 | 42.6 | 342s |
-| **k8v4** | 基线 | **907** | **868** | 1265 | 51.2 | 276s |
-
-**结论：维持 k8v4。**
-- **int8 的槽位抖动 396 个**（874 ↔ 1270，同一配置），生产不可接受；
-- int8 的 first-run 236s 是**启动快照假象**（`metrics.vram_free_mib` 是启动瞬间读取，KV 尚未全落地）；
-- **fp8 虽与 int8 同字节（1056 B/cell），但 p350 只有 1020**（E4M3 转换走了慢路径），wall 342s 最差；
-- 性能均值 int8 263s vs k8v4 271s（差 3%，噪声内），**但 int8 用稳定性换这点收益不值**。
-
-## M16 512 档最终定案（0.1.77）
-
-| 配置 | slots | free | 350K prefill | 350K decode | 350K wall |
-|---|---:|---:|---:|---:|---:|
-| cache 1200 | 1346 | **210** ⚠️ | 1258 | 36.4 | 278s |
-| **cache auto** | **906** | **798** ✅ | **1440** | 49.7 | **243s** |
-
-**结论：cache 用 auto。** 与 0.1.75.2 时代相反（当时 1200 的 255s 优于 auto 的 267s）——0.1.77 的分配器在**少槽位**下效率更高，超额槽位会挤占工作缓冲。
-
-## M17 350K 场景 wall time 排名（64 tokens 输出）
-
-`wall ≈ 347238/prefill + 64/decode` —— **decode 只占 1–2 秒，prefill 主导**。
-
-| 排名 | 配置 | prefill | decode | wall | free |
-|---:|---|---:|---:|---:|---:|
-| 1 | s2_a1_last | 1269 | 52.8 | **275s** | 331 |
-| 2 | drafting off | 1260 | 36.8 | **277s** | 907 |
-| 3 | **s8_a0_first（生产）** | 1200 | 50.0 | **291s** | 514 |
-| 4 | s8_a1_last | 1196 | 49.6 | 292s | 513 |
-| 5 | s2_a1_first | 1170 | 45.1 | 298s | 528 |
-| 6 | s8_a0_last | 1148 | 43.4 | 304s | 503 |
-| 7 | s2_a0_last | 1115 | 62.7 | 313s | 529 |
-| 8 | s8_a1_first | 1104 | 36.5 | 316s | 509 |
-| 9 | s2_a0_first | 1081 | 43.7 | 323s | 391 |
-
-**关键洞察**：`drafting off` 的 decode 只有 36.8（全场最低之一），但 prefill 1260 最高，**总耗时排第 2**。
-**decode 的 26 tok/s 差距在 64 tokens 里只值 1.2 秒；prefill 的 145 tok/s 差距值 36 秒。**

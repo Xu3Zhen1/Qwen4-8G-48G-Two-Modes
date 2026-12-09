@@ -207,3 +207,43 @@ M17 wall ranking,"s8_a0_last (350K, 64tok)",350K,43.4,1148,,503,wall 304s
 M17 wall ranking,"s2_a0_last (350K, 64tok)",350K,62.7,1115,,529,wall 313s
 M17 wall ranking,"s8_a1_first (350K, 64tok)",350K,36.5,1104,,509,wall 316s
 M17 wall ranking,"s2_a0_first (350K, 64tok)",350K,43.7,1081,,391,wall 323s
+H0 llama.cpp b13018,"-c 32K (q8_0/q4_0, moe37)",32K,22.1,,,2650,VRAM 5307 MiB
+H0 llama.cpp b13018,"-c 128K (q8_0/q4_0, moe37)",128K,22.9,,,1358,VRAM 6599 MiB
+H0 llama.cpp b13018,"-c 144K (q8_0/q4_0, moe37)",144K,22.2,,,1145,"VRAM 6811 MiB, FINAL"
+H0 llama.cpp b13018,"-c 160K (q8_0/q4_0, moe37)",160K,21.2,,,935,VRAM 7022 MiB
+H0 llama.cpp b13018,"-c 256K (q8_0/q4_0, moe37)",256K,,,,194,"VRAM 7763 MiB, near-cliff"
+H0 llama.cpp b13018,KV f16/f16 (32K),32K,35.25,,,,VRAM 5733 MiB
+H0 llama.cpp b13018,KV q8_0/q8_0 (32K),32K,35.27,,,,VRAM 5367 MiB
+H0 llama.cpp b13018,KV q8_0/q4_0 (32K),32K,34.84,,,,VRAM 5287 MiB
+H0 llama.cpp b13018,KV q4_0/q4_0 (32K),32K,35.33,,,,VRAM 5167 MiB
+H0 llama.cpp b13018,llama.cpp IQ4_XS @144K,144K,21.1,,,627,"VRAM 7330 MiB, spread 2.14"
+H0 llama.cpp b13018,llama.cpp IQ3_S @144K,144K,25.4,,,1094,"VRAM 6863 MiB, spread 7.81 - GLOBAL BEST"
+H0 llama.cpp b13018,llama.cpp IQ3_S @192K,192K,20.4,,,207,"VRAM 7750 MiB, spread 1.58"
+H0 llama.cpp b13018,ik_llama IQ4_XS @144K,144K,22.4,,,1140,"VRAM 6817 MiB, spread 0.32"
+H0 llama.cpp b13018,ik_llama IQ3_S @144K,144K,21.0,,,1491,"VRAM 6466 MiB, spread 0.53"
+H0 llama.cpp b13018,144K q8_0/q4_0 cache 0,144K,21.7,,,1210,"VRAM 6747 MiB, baseline"
+H0 llama.cpp b13018,144K q8_0/q4_0 cache 512,144K,21.2,,,705,VRAM 7252 MiB
+H0 llama.cpp b13018,144K q8_0/q4_0 cache 1024,144K,23.6,,,242,"VRAM 7715 MiB, cliff-adjacent"
+H0 llama.cpp b13018,144K q8_0/q4_0 cache 2048,144K,15.8,,,54,"VRAM 7903 MiB, CLIFF"
+H0 llama.cpp b13018,144K q4_0/q4_0 cache 0,144K,20.5,,,2057,"VRAM 5900 MiB, baseline"
+H0 llama.cpp b13018,144K q4_0/q4_0 cache 1024,144K,24.8,,,1016,"VRAM 6941 MiB, SAFE BEST"
+H0 llama.cpp b13018,144K q4_0/q4_0 cache 2048,144K,15.8,,,178,"VRAM 7779 MiB, CLIFF"
+H0 llama.cpp b13018,32K q8_0/q4_0 cache 2048,32K,29.75,,,680,VRAM 7278 MiB
+H0 llama.cpp b13018,MTP off (144K),144K,25.2,,,1002,VRAM 6955 MiB
+H0 llama.cpp b13018,MTP on (144K),144K,16.8,,,190,"-33%, VRAM 7767 MiB, accept 23%"
+H0 llama.cpp b13018,MTP on (32K),32K,19.4,,,954,"VRAM 7003 MiB, accept 25%"
+H0 llama.cpp b13018,prefill -ub 128 -tb 16 (32K),32K,23.0,154.4,,900,
+H0 llama.cpp b13018,prefill -ub 256 -tb 16 (32K),32K,23.1,225.8,,910,
+H0 llama.cpp b13018,prefill -ub 512 -tb 16 (32K),32K,21.5,344.1,,716,
+H0 llama.cpp b13018,prefill -ub 1024 -tb 16 (32K),32K,21.0,505.6,,308,
+H0 llama.cpp b13018,prefill -ub 2048 -tb 16 (32K),32K,21.5,233.7,,42,
+H0 llama.cpp b13018,prefill -ub 512 -tb 8 (32K),32K,22.0,360.2,,815,
+H0 llama.cpp b13018,prefill -ub 512 -tb 24 (32K),32K,23.3,354.4,,812,
+H0 llama.cpp b13018,moe37 cache 1024 (ub2048/tb8),32K,24.5,516.4,,422,
+H0 llama.cpp b13018,moe38 cache 1024 (ub2048/tb8),32K,27.9,527.0,,147,
+H0 llama.cpp b13018,moe39 cache 1024 (ub2048/tb8),32K,24.4,570.8,,897,
+H0 llama.cpp b13018,moe40 cache 1024 (ub2048/tb8),32K,24.0,782.5,,806,
+H0 llama.cpp b13018,moe40 cache 1408 (ub2048/tb8),32K,25.8,782.1,,537,
+H0 llama.cpp b13018,moe40 cache 1536 (ub2048/tb8),32K,31.6,1029.1,,407,production pick
+H0 llama.cpp b13018,moe40 cache 1792 (ub2048/tb8),32K,33.0,1045.8,,227,
+H0 llama.cpp b13018,moe40 cache 2048 (ub2048/tb8),32K,35.6,1054.6,,92,
