@@ -108,5 +108,6 @@ Windows 页锁上限约 **14.5 GiB**。我们的专家 **14.49 GiB 刚好在墙�
 ## 文件
 
 - [`README.md`](README.md) — 本文件（部署参数）
-- [`RESULTS.md`](RESULTS.md) — 全部实验数据表
+- [`RESULTS.md`](RESULTS.md) — 全部实验数据表（人读）
+- [`all_results.csv`](all_results.csv) — 同数据的机器可读版（**208 行**，Excel 可直接打开）
 - [`EXPERIMENTS.md`](EXPERIMENTS.md) — 调试过程全记录（含失败方案）
