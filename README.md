@@ -13,6 +13,36 @@
 
 > 完整的三代数据与失败方案见 [`EXPERIMENTS.md`](EXPERIMENTS.md)（含 llama.cpp 时代的 moe-cache 台阶、ubatch 主控、MTP 负收益）。
 
+## 为什么选 IQ3_S（而不是 IQ4_XS / IQ2_S）
+
+### 1. 体积小 → 更多专家能上卡（llama.cpp 上快 20.4%）
+
+| 量化 | 主档 | 专家 | llama.cpp decode @144K | 显存已用 |
+|---|---|---:|---:|---:|
+| IQ4_XS | 20.15 GB | 16.25 GiB | 21.10 | 7330 |
+| **IQ3_S** | **18.29 GB** | **14.49 GiB** | **25.40** ⭐ | **6863** |
+| IQ2_S（GSQ-RCO）| 13.4 GB | ~11 GiB | 未测 | — |
+
+**IQ3_S 比 IQ4_XS 少 1.76 GB**（专家少 1.76 GiB），显存能多塞约 1200 个槽位 → decode +20.4%。
+
+> **但这不是普适规律**：ik_llama.cpp 上 IQ3_S 反而慢 6.3%（IQ3_S 21.00 vs IQ4_XS 22.40）。
+> **必须在你自己的引擎上重测**——引擎决定量化偏好。
+
+### 2. Strata 上 IQ4_XS 用不了（PLE 表格式不兼容）
+
+AtomicChat 版 IQ4_XS 的 **PLE 表是 Q4_1**，Strata 不支持这个格式。
+绕过方法（用 IQ3_S 的 PLE 表 + IQ4_XS 主体）实测：**性能持平但槽位 −17%**，不值得。
+
+### 3. 质量可接受
+
+IQ3_S 是 3.25 bpw，能力基线：
+
+- GSM8K 97.5% / GSM-Symbolic 96.5%
+- HumanEval 77.4%
+- MMLU-Pro 41.5%（thinking off）/ 80.0%（thinking on）
+
+**如果质量不够，应该上 4-bit（UD-IQ4_XS）**，但那是另一个档位——20.15 GB / 专家 16.25 GiB，8 GB 卡上速度会掉约 40%。**8 GB 卡上「快」和「聪明」不可兼得。**
+
 ## 硬件
 
 | 项 | 值 |
