@@ -1,0 +1,112 @@
+# Qwen4-35B-A3B on 8 GB VRAM — 实测调优手册
+
+> RTX 4060 8 GB + Ryzen 7 9700X + 47 GB DDR5，跑 Qwen4-35B-A3B（MoE，256 专家/激活 8）。
+> 本仓库是**实测记录**，不是理论推演：每条结论都有原始测量，失败方案也保留。
+
+## 硬件
+
+| 项 | 值 |
+|---|---|
+| GPU | NVIDIA RTX 4060 8 GB（Ada cc 8.9）|
+| CPU | Ryzen 7 9700X（8C/16T）|
+| RAM | 47.1 GB DDR5 |
+| OS | Windows 11 |
+| 背景负载 | Minecraft Forge 服务端常驻（~5.3 GB）|
+
+## 软件
+
+| 项 | 值 |
+|---|---|
+| 引擎 | **Strata 0.1.77**（q4_lite geometry，CUDA 12.4）|
+| 模型 | Qwen4-35B-A3B **AD-IQ3_S**（主档 18.3 GB，专家 14.49 GiB）|
+| 草稿器 | RadixArk Qwen4 DFlash2 pack（212 MB，Q4_0）|
+| KV | **k8v4**（816 B/cell，INT8 K + 旋转 Q4_0 V）|
+
+## 两档配置（定案）
+
+### 384K · 日常对话 / 代码生成
+
+```jsonc
+// config_256k.json
+"max_context": 393216,           // 384K
+"drafting": "dflash2",
+"user_args": ["--adapt-async","0","--spec","8","--draft-conf","0.5"]
+```
+
+- DFlash2 窗口 **8**（`--spec 8` 经 `min(8+2,8)` clamp）
+- `--vram-reserve-mib 256`、`--kv-resident 20480`、`--expert-cache auto`
+- 实测：短题 **82.6** tok/s（0.1.77 三次均值）、350K **wall 285s**
+
+### 512K · 长文档阅读
+
+```jsonc
+// config_192k.json
+"max_context": 524288,
+"drafting": "off",               // 关掉草稿器
+"user_args": ["--spec","2","--adapt-async","0","--host-core","last"]
+```
+
+- **关草稿器**：只留 lookup（后缀匹配），prefill 更快
+- `--expert-cache auto`（0.1.77 的分配器偏好 auto，**不要设 1200**）
+- 实测：350K **wall 243s**（比 384 档还快 15%）
+
+## 启动
+
+```bat
+start.bat
+```
+
+## 三个必须知道的参数陷阱
+
+### 1. `--spec N` 不是 DFlash2 的窗口
+
+源码（`engine/src/program/generate.cpp:5473`）：
+
+```cpp
+if (o.suffix_draft > 0 && o.spec >= 2 && o.mtp_max_t == 0) {
+    o.mtp_max_t = o.spec;              // MTP 窗口 = N
+    o.spec = std::min(o.spec + 2, 8);  // DFlash2 窗口 = N+2
+}
+```
+
+| 传 `--spec` | MTP 窗口 | **DFlash2 实际窗口** |
+|---:|---:|---:|
+| 2 | 2 | **4** |
+| 4 | 4 | **6** |
+| 6 | 6 | **8** |
+| 8 | 8 | **8**（clamp）|
+
+**验证方法**：读 `/metrics` 的 `spec`（实际窗口）与 `mtp_max`（MTP 窗口）两个字段。
+
+### 2. `--vram-reserve-mib` 越大越慢（在我们的场景）
+
+社区配方（8G 笔电 1M 长文）用 `1856` 防 WDDM 悬崖，但那是**单会话 1M** 场景。我们实测：
+
+| resv | slots | wall(350K) |
+|---:|---:|---:|
+| **256** | **907** | **267s** |
+| 896 | 590 | 332s |
+| 1856 | **96** | 346s |
+
+**resv 每多 1 GB ≈ 少 1200 个专家槽，而槽位是 prefill 的燃料。**
+
+### 3. `STRATA_RESIDENT_PIN=0` 只对超大专家表必要
+
+Windows 页锁上限约 **14.5 GiB**。我们的专家 **14.49 GiB 刚好在墙内**，PIN=1 可用。
+强行 PIN=0 会让引擎不敢缓存专家 → slots 崩到 **61-96**。
+
+## 能力基线
+
+| 基准 | 分数 |
+|---|---|
+| GSM8K | 97.5% |
+| GSM-Symbolic | 96.5% |
+| HumanEval | 77.4% |
+| MMLU-Pro（thinking off / on）| 41.5% / 80.0% |
+| IFBench（strict / loose）| 21.7% / 27.7% |
+
+## 文件
+
+- [`README.md`](README.md) — 本文件（部署参数）
+- [`RESULTS.md`](RESULTS.md) — 全部实验数据表
+- [`EXPERIMENTS.md`](EXPERIMENTS.md) — 调试过程全记录（含失败方案）
